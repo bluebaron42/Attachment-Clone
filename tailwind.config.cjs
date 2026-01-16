@@ -1,19 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
+    './index.html',
+    './src/**/*.{ts,tsx,jsx,js}',
   ],
   theme: {
-    extend: {
-      colors: {
-        gray: {
-          900: '#0f0f0f',
-          800: '#1a1a1a',
-          700: '#2d2d2d',
-        }
-      }
-    },
+    extend: {},
   },
   plugins: [],
-}
+};

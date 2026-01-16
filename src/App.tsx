@@ -43,14 +43,48 @@ export default function App() {
   const lessonTheme = lessonThemes[currentLesson];
 
   useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsPresentation(false);
+        setSidebarOpen(true);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') nextSlide();
       if (e.key === 'ArrowLeft') prevSlide();
-      if (e.key === 'Escape') setIsPresentation(false);
+      if (e.key === 'Escape') {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+        } else {
+          setIsPresentation(false);
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentSlide, slideCount]);
+
+  const togglePresentation = () => {
+    if (!isPresentation) {
+      document.documentElement.requestFullscreen().catch((err) => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+      });
+      setIsPresentation(true);
+      setSidebarOpen(false);
+    } else {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      }
+      setIsPresentation(false);
+      setSidebarOpen(true);
+    }
+  };
 
   const nextSlide = () => {
     if (currentSlide < slideCount - 1) setCurrentSlide(prev => prev + 1);
@@ -4470,30 +4504,31 @@ export default function App() {
   return (
     <div className="flex h-screen bg-gray-900 text-gray-100 font-sans overflow-hidden selection:bg-cyan-500 selection:text-white">
       {/* Sidebar */}
-      {!isPresentation && (
-        <div className={`${isSidebarOpen ? 'w-80' : 'w-0'} bg-gray-950 border-r border-gray-800 transition-all duration-300 flex flex-col z-20 shadow-2xl relative overflow-hidden`}>
-        <div className="p-6 border-b border-gray-800 flex justify-between items-center">
-          <span className="font-black text-xl text-cyan-500 tracking-tighter">ATTACH<span className="text-white">MENT</span></span>
-          <button onClick={() => setSidebarOpen(false)} className="text-gray-400 hover:text-white">
-            <X size={20}/>
-          </button>
-        </div>
-        <div className="flex-grow overflow-y-auto py-4">
-          {lessons.map((lesson) => (
-            <button 
-              key={lesson.id} 
-              onClick={() => { setCurrentLesson(lesson.id); setCurrentSlide(0); }} 
-              className={`w-full text-left px-6 py-4 border-l-4 transition-all ${
-                currentLesson === lesson.id 
-                  ? 'border-cyan-500 bg-cyan-900/10 text-white shadow-[inset_10px_0_20px_-10px_rgba(6,182,212,0.3)]' 
-                  : 'border-transparent text-gray-500 hover:text-gray-200 hover:bg-gray-900'
-              }`}
-            >
-              <span className={`font-bold ${isPresentation ? 'text-lg' : 'text-sm'}`}>{lesson.title}</span>
+      {(
+        <div className={`flex-shrink-0 ${isSidebarOpen && !isPresentation ? 'w-80' : 'w-0'} bg-gray-950 border-r border-gray-800 transition-all duration-300 flex flex-col z-20 shadow-2xl overflow-hidden`}>
+          <div className="flex-shrink-0 p-6 border-b border-gray-800 flex justify-between items-center">
+            <span className="font-black text-xl text-cyan-500 tracking-tighter">ATTACH<span className="text-white">MENT</span></span>
+            <button onClick={() => setSidebarOpen(false)} className="text-gray-400 hover:text-white flex-shrink-0" type="button">
+              <X size={20}/>
             </button>
-          ))}
+          </div>
+          <div className="flex-grow overflow-y-auto py-4">
+            {lessons.map((lesson) => (
+              <button 
+                key={lesson.id} 
+                type="button"
+                onClick={() => { console.log('Clicked lesson', lesson.id); setCurrentLesson(lesson.id); setCurrentSlide(0); }} 
+                className={`w-full text-left px-6 py-4 border-l-4 transition-all cursor-pointer ${
+                  currentLesson === lesson.id 
+                    ? 'border-cyan-500 bg-cyan-900/10 text-white shadow-[inset_10px_0_20px_-10px_rgba(6,182,212,0.3)]' 
+                    : 'border-transparent text-gray-500 hover:text-gray-200 hover:bg-gray-900'
+                }`}
+              >
+                <span className="font-bold text-sm">{lesson.title}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
       )}
 
       {/* Main Content Area */}
@@ -4502,7 +4537,7 @@ export default function App() {
         <div className="absolute top-4 left-4 z-50 flex gap-2">
           {!isSidebarOpen && (
             <button 
-              onClick={() => setSidebarOpen(true)} 
+              onClick={() => { console.log('Opening sidebar'); setSidebarOpen(true); }} 
               className="bg-gray-800 p-2 rounded text-white hover:bg-gray-700 shadow-lg border border-gray-700"
             >
               <Menu size={20} />
@@ -4512,10 +4547,7 @@ export default function App() {
         
         <div className="absolute top-4 right-4 z-50 flex gap-2">
           <button 
-            onClick={() => { 
-              if (!isPresentation) setSidebarOpen(false); 
-              setIsPresentation(!isPresentation); 
-            }} 
+            onClick={togglePresentation} 
             className={`p-3 rounded-lg text-gray-400 hover:text-white border transition-all ${
               isPresentation 
                 ? 'bg-red-600 hover:bg-red-500 border-red-500 text-white shadow-[0_0_15px_rgba(220,38,38,0.5)]' 
